@@ -1,14 +1,23 @@
-"""Interpreter for MiniLang (Task 4) - TO BE WRITTEN.
+"""Interpreter for MiniLang (Task 4).
 
-scope is 'static' or 'dynamic'. Raise RuntimeErrorML(message) for run-time
-errors such as division by zero.
+Follows the big-step operational semantics rules (Appendix B).
+  - scope == 'static' : functions capture their defining environment (closures).
+  - scope == 'dynamic': function bodies evaluate in the call-site environment.
+  - Environments are never mutated in place; extensions create a new dict.
+  - Boolean operators 'and' and 'or' use short-circuit evaluation.
 
-Integer division rounds toward zero, so (0 - 7) / 2 is -3. Python's // rounds
-down (-7 // 2 is -4), so do not use it directly for negative operands.
-A negative exponent in ^ is a run-time error.
+Integer arithmetic (Variant d1=6, d2=7):
+  - Division '/' rounds toward zero, so (0 - 7) / 2 == -3.
+    Python's // rounds toward -infinity, so we compute magnitude and sign directly.
+  - Modulo '%' gives the remainder of that truncated division, with the sign of e1,
+    so (0 - 7) % 2 == -1 and 7 % (0 - 2) == 1.
+  - Division by zero, modulo by zero, and negative exponents raise RuntimeErrorML.
+  - Built-in max(e1, e2) evaluates both arguments and returns the larger integer.
 """
-from .ast_nodes import *
-from .errors import RuntimeErrorML  # noqa: F401  (you will need it)
+from dataclasses import dataclass
+
+from .ast_nodes import BinOp, Bool, Call, FunDef, If, Let, Max, Node, Not, Num, Var
+from .errors import RuntimeErrorML
 
 
 @dataclass
@@ -36,10 +45,7 @@ def trunc_mod(a: int, b: int) -> int:
 
 
 def evaluate(node: Node, env: dict, scope: str):
-    # TODO: one case per node type. Under static scoping a function value
-    # must remember its defining environment (a closure); under dynamic
-    # scoping the body is evaluated in the environment at the call.
-        match node:
+    match node:
         case Num(value):
             return value
 
@@ -58,7 +64,68 @@ def evaluate(node: Node, env: dict, scope: str):
         case BinOp("or", left, right):
             lv = evaluate(left, env, scope)
             return True if lv else evaluate(right, env, scope)
-    raise NotImplementedError("interpreter not implemented yet")
+
+        case BinOp(op, left, right):
+            lv = evaluate(left, env, scope)
+            rv = evaluate(right, env, scope)
+            match op:
+                case "+":
+                    return lv + rv
+                case "-":
+                    return lv - rv
+                case "*":
+                    return lv * rv
+                case "/":
+                    return trunc_div(lv, rv)
+                case "%":
+                    return trunc_mod(lv, rv)
+                case "^":
+                    if rv < 0:
+                        raise RuntimeErrorML("negative exponent")
+                    return lv ** rv
+                case "<":
+                    return lv < rv
+                case "==":
+                    return lv == rv
+                case _:
+                    raise RuntimeErrorML(f"unknown binary operator '{op}'")
+
+        case Not(expr):
+            return not evaluate(expr, env, scope)
+
+        case Max(left, right):
+            lv = evaluate(left, env, scope)
+            rv = evaluate(right, env, scope)
+            return lv if lv >= rv else rv
+
+        case If(cond, then_branch, else_branch):
+            if evaluate(cond, env, scope):
+                return evaluate(then_branch, env, scope)
+            return evaluate(else_branch, env, scope)
+
+        case Let(name, value, body):
+            val = evaluate(value, env, scope)
+            return evaluate(body, {**env, name: val}, scope)
+
+        case FunDef(name, param, body, rest):
+            # Capture defining env for static scoping; omit for dynamic scoping.
+            # Functions are non-recursive, so `name` is not inside closure.env.
+            def_env = env if scope == "static" else None
+            closure = Closure(param, body, def_env)
+            return evaluate(rest, {**env, name: closure}, scope)
+
+        case Call(name, arg):
+            if name not in env:
+                raise RuntimeErrorML(f"undeclared function '{name}'")
+            fn = env[name]
+            if not isinstance(fn, Closure):
+                raise RuntimeErrorML(f"'{name}' is not a function")
+            arg_val = evaluate(arg, env, scope)
+            base_env = fn.env if scope == "static" else env
+            return evaluate(fn.body, {**base_env, fn.param: arg_val}, scope)
+
+        case _:
+            raise RuntimeErrorML(f"unsupported AST node: {type(node).__name__}")
 
 
 def format_value(value) -> str:
