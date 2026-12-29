@@ -1,0 +1,32 @@
+Program   ::= Expr EOF
+
+Expr      ::= "let" "fun" IDENT "(" IDENT ")" "=" Expr "in" Expr
+            | "let" IDENT "=" Expr "in" Expr
+            | "if" Expr "then" Expr "else" Expr
+            | OrExpr
+
+Primary   ::= INT
+            | "true"
+            | "false"
+            | "max" "(" Expr "," Expr ")"
+            | IDENT "(" Expr ")"
+            | IDENT
+            | "(" Expr ")"
+
+PowExpr   ::= Primary "^" PowExpr
+            | Primary
+
+MulExpr   ::= MulExpr ( "*" | "/" | "%" ) PowExpr
+            | PowExpr
+
+AddExpr   ::= AddExpr ( "+" | "-" ) MulExpr
+            | MulExpr
+
+CmpExpr   ::= AddExpr ( ( "<" | "==" ) AddExpr )?
+
+NotExpr   ::= "not" NotExpr | CmpExpr
+
+AndExpr   ::= AndExpr "and" NotExpr | NotExpr
+
+OrExpr    ::= OrExpr "or" AndExpr | AndExpr
+
