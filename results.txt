@@ -1,3 +1,104 @@
+=== tests\private\01_scope_offset.ml
+# Original scoping test: a function reads an outer offset.
+# expect ast: (let offset 2 (fun add n (+ n offset) (let offset 10 (call add 1))))
+# expect check: OK
+# expect static: 3
+# expect dynamic: 11
+let offset = 2 in
+let fun add(n) = n + offset in
+let offset = 10 in
+add(1)
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py ast tests\private\01_scope_offset.ml
+(let offset 2 (fun add n (+ n offset) (let offset 10 (call add 1))))
+[PASS] expected: (let offset 2 (fun add n (+ n offset) (let offset 10 (call add 1))))
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py check tests\private\01_scope_offset.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\private\01_scope_offset.ml --scope=static
+3
+[PASS] expected: 3
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\private\01_scope_offset.ml --scope=dynamic
+11
+[PASS] expected: 11
+
+=== tests\private\02_scope_multiplier.ml
+# Original scoping test: a function reads an outer factor.
+# expect ast: (let factor 4 (fun scale n (* n factor) (let factor 7 (call scale 3))))
+# expect check: OK
+# expect static: 12
+# expect dynamic: 21
+let factor = 4 in
+let fun scale(n) = n * factor in
+let factor = 7 in
+scale(3)
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py ast tests\private\02_scope_multiplier.ml
+(let factor 4 (fun scale n (* n factor) (let factor 7 (call scale 3))))
+[PASS] expected: (let factor 4 (fun scale n (* n factor) (let factor 7 (call scale 3))))
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py check tests\private\02_scope_multiplier.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\private\02_scope_multiplier.ml --scope=static
+12
+[PASS] expected: 12
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\private\02_scope_multiplier.ml --scope=dynamic
+21
+[PASS] expected: 21
+
+=== tests\private\03_type_error.ml
+# Type error: the if branches have different types.
+# expect ast: (if true 1 false)
+# expect check: TYPE ERROR
+if true then 1 else false
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py ast tests\private\03_type_error.ml
+(if true 1 false)
+[PASS] expected: (if true 1 false)
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py check tests\private\03_type_error.ml
+TYPE ERROR: if branches have different types: int and bool
+[PASS] expected: TYPE ERROR
+
+=== tests\private\04_parse_error.ml
+# Parse error: the let binding is missing the required "in".
+# expect ast: PARSE ERROR
+let x = 3 x + 1
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py ast tests\private\04_parse_error.ml
+PARSE ERROR at 3:11: expected in
+[PASS] expected: PARSE ERROR
+
+=== tests\private\05_runtime_error.ml
+# Runtime error: division by zero.
+# expect ast: (/ 1 0)
+# expect check: OK
+# expect static: RUNTIME ERROR
+# expect dynamic: RUNTIME ERROR
+1 / 0
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py ast tests\private\05_runtime_error.ml
+(/ 1 0)
+[PASS] expected: (/ 1 0)
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py check tests\private\05_runtime_error.ml
+OK
+[PASS] expected: OK
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\private\05_runtime_error.ml --scope=static
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR
+
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\private\05_runtime_error.ml --scope=dynamic
+RUNTIME ERROR: division by zero
+[PASS] expected: RUNTIME ERROR
+
 === tests\public\01_arithmetic.ml
 # Precedence of + - * / and a single ^
 # expect ast: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
@@ -6,21 +107,21 @@
 # expect dynamic: 17
 1 + 2 * 3 ^ 2 - 8 / 4
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py ast tests\public\01_arithmetic.ml
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py ast tests\public\01_arithmetic.ml
+(- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
+[PASS] expected: (- (+ 1 (* 2 (^ 3 2))) (/ 8 4))
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py check tests\public\01_arithmetic.ml
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: OK
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py check tests\public\01_arithmetic.ml
+OK
+[PASS] expected: OK
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py run tests\public\01_arithmetic.ml --scope=static
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: 17
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\public\01_arithmetic.ml --scope=static
+17
+[PASS] expected: 17
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py run tests\public\01_arithmetic.ml --scope=dynamic
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: 17
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\public\01_arithmetic.ml --scope=dynamic
+17
+[PASS] expected: 17
 
 === tests\public\02_let_if.ml
 # let, if, comparison and boolean operators
@@ -31,21 +132,21 @@ NOT IMPLEMENTED: parser not implemented yet
 let x = 5 in
 if x < 10 and not (x == 3) then x * 2 else 0
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py ast tests\public\02_let_if.ml
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py ast tests\public\02_let_if.ml
+(let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
+[PASS] expected: (let x 5 (if (and (< x 10) (not (== x 3))) (* x 2) 0))
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py check tests\public\02_let_if.ml
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: OK
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py check tests\public\02_let_if.ml
+OK
+[PASS] expected: OK
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py run tests\public\02_let_if.ml --scope=static
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: 10
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\public\02_let_if.ml --scope=static
+10
+[PASS] expected: 10
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py run tests\public\02_let_if.ml --scope=dynamic
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: 10
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\public\02_let_if.ml --scope=dynamic
+10
+[PASS] expected: 10
 
 === tests\public\03_scoping.ml
 # Static vs dynamic scoping (the example in the assignment brief)
@@ -60,21 +161,21 @@ if scale(2) < 10 and not (rate == 0)
 then scale(2) + 1
 else 0
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py ast tests\public\03_scoping.ml
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py ast tests\public\03_scoping.ml
+(let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
+[PASS] expected: (let rate 3 (fun scale n (* n rate) (let rate 10 (if (and (< (call scale 2) 10) (not (== rate 0))) (+ (call scale 2) 1) 0))))
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py check tests\public\03_scoping.ml
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: OK
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py check tests\public\03_scoping.ml
+OK
+[PASS] expected: OK
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py run tests\public\03_scoping.ml --scope=static
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: 7
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\public\03_scoping.ml --scope=static
+7
+[PASS] expected: 7
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py run tests\public\03_scoping.ml --scope=dynamic
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: 0
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py run tests\public\03_scoping.ml --scope=dynamic
+0
+[PASS] expected: 0
 
 === tests\public\04_type_error.ml
 # Branches of an if have different types
@@ -82,21 +183,21 @@ NOT IMPLEMENTED: parser not implemented yet
 # expect check: TYPE ERROR
 if 1 < 2 then 3 else false
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py ast tests\public\04_type_error.ml
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: (if (< 1 2) 3 false)
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py ast tests\public\04_type_error.ml
+(if (< 1 2) 3 false)
+[PASS] expected: (if (< 1 2) 3 false)
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py check tests\public\04_type_error.ml
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: TYPE ERROR
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py check tests\public\04_type_error.ml
+TYPE ERROR: if branches have different types: int and bool
+[PASS] expected: TYPE ERROR
 
 === tests\public\05_parse_error.ml
 # Missing 'in' after the let binding
 # expect ast: PARSE ERROR at 3:11
 let x = 3 x + 1
 
-$ C:\Users\htnaw\AppData\Local\Python\pythoncore-3.14-64\python.exe minilang.py ast tests\public\05_parse_error.ml
-NOT IMPLEMENTED: parser not implemented yet
-[FAIL] expected: PARSE ERROR at 3:11
+$ C:\Users\ASUS\AppData\Local\Programs\Python\Python312\python.exe minilang.py ast tests\public\05_parse_error.ml
+PARSE ERROR at 3:11: expected in
+[PASS] expected: PARSE ERROR at 3:11
 
-0/15 passed
+30/30 passed

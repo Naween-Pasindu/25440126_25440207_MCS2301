@@ -1,0 +1,37 @@
+(* MiniLang Grammar - Variant d1=6, d2=7 *)
+(* ^ is right-associative; extra constructs: modulo (%) and built-in max(e1, e2) *)
+
+Program   ::= Expr EOF
+
+Expr      ::= "let" "fun" IDENT "(" IDENT ")" "=" Expr "in" Expr
+            | "let" IDENT "=" Expr "in" Expr
+            | "if" Expr "then" Expr "else" Expr
+            | OrExpr
+
+OrExpr    ::= OrExpr "or" AndExpr
+            | AndExpr
+
+AndExpr   ::= AndExpr "and" NotExpr
+            | NotExpr
+
+NotExpr   ::= "not" NotExpr
+            | CmpExpr
+
+CmpExpr   ::= AddExpr ( ( "<" | "==" ) AddExpr )?
+
+AddExpr   ::= AddExpr ( "+" | "-" ) MulExpr
+            | MulExpr
+
+MulExpr   ::= MulExpr ( "*" | "/" | "%" ) PowExpr
+            | PowExpr
+
+PowExpr   ::= Primary "^" PowExpr
+            | Primary
+
+Primary   ::= INT
+            | "true"
+            | "false"
+            | "max" "(" Expr "," Expr ")"
+            | IDENT "(" Expr ")"
+            | IDENT
+            | "(" Expr ")"
